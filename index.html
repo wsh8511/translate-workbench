@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌐 中英翻译工作台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: #f0f4f8;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            overflow: hidden;
+            margin-top: 20px;
+        }
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 24px 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 24px; margin-bottom: 6px; }
+        .header p { font-size: 14px; opacity: 0.8; }
+        .content { padding: 24px 30px; }
+        .input-wrapper { display: flex; gap: 16px; margin-bottom: 20px; }
+        .input-col { flex: 1; min-width: 0; }
+        .section { margin-bottom: 20px; }
+        .section-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .input-box, .output-box {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+            min-height: 100px;
+        }
+        .input-box:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+        .output-box { min-height: 60px; background: #f8fafc; cursor: text; }
+        .btn-group { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-secondary { background: #ecf0f1; color: #555; }
+        .btn-secondary:hover { background: #d5dbdb; }
+        .btn-audio {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 5px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-audio:hover:not(:disabled) { background: #c0392b; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(231, 76, 60, 0.3); }
+        .btn-audio:active:not(:disabled) { transform: translateY(0); }
+        .btn-audio:disabled { background: #bdc3c7; cursor: not-allowed; opacity: 0.6; }
+        .btn-audio.playing { background: #27ae60; }
+        .result-header { display: flex; justify-content: space-between; align-items: center; }
+        .status { margin-top: 12px; font-size: 13px; color: #7f8c8d; min-height: 20px; text-align: center; }
+        .status.success { color: #27ae60; }
+        .status.error { color: #e74c3c; }
+        .status.loading { color: #3498db; }
+        .tips { margin-top: 16px; padding: 12px 16px; background: #fffbeb; border-radius: 8px; font-size: 13px; color: #92400e; border: 1px solid #fcd34d; }
+        .tips strong { display: block; margin-bottom: 4px; }
+        .result-wrapper { display: flex; gap: 16px; margin-bottom: 20px; }
+        .result-col { flex: 1; min-width: 0; }
+        .usage-wrapper { display: flex; gap: 16px; border: 2px solid #e1e8ed; border-radius: 10px; overflow: hidden; background: #f8fafc; }
+        .usage-col { flex: 1; min-width: 0; padding: 16px 20px; }
+        .usage-col-en { background: #f8fafc; border-right: 1px solid #e1e8ed; }
+        .usage-col-zh { background: #ffffff; }
+        .col-header { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid; }
+        .usage-col-zh .col-header { color: #e74c3c; border-bottom-color: #e74c3c; }
+        .usage-col-en .col-header { color: #3498db; border-bottom-color: #3498db; }
+        .word-title { font-size: 18px; font-weight: 700; color: #2c3e50; margin-bottom: 4px; }
+        .phonetic { font-size: 14px; color: #7f8c8d; font-style: italic; margin-bottom: 14px; }
+        .meaning-block { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px dashed #e1e8ed; }
+        .meaning-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .part-of-speech { display: inline-block; background: #3498db; color: white; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 4px; margin-bottom: 8px; }
+        .definition { margin-bottom: 8px; }
+        .def-text { color: #34495e; margin-bottom: 4px; line-height: 1.6; }
+        .example { color: #27ae60; font-style: italic; padding-left: 12px; border-left: 3px solid #27ae60; margin-top: 4px; line-height: 1.6; }
+        .usage-note { font-size: 13px; color: #e67e22; margin-bottom: 10px; font-style: italic; }
+        .no-usage { color: #95a5a6; font-style: italic; text-align: center; padding: 20px 0; }
+        .zh-example-block { margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px dashed #e1e8ed; }
+        .zh-example-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .zh-example-en { color: #2c3e50; font-style: italic; line-height: 1.7; margin-bottom: 6px; padding-left: 12px; border-left: 3px solid #3498db; }
+        .zh-example-cn { color: #c0392b; line-height: 1.7; font-size: 15px; padding-left: 16px; }
+        .zh-example-label { font-size: 12px; color: #7f8c8d; margin-bottom: 2px; }
+        .zh-loading { color: #bdc3c7; font-style: italic; text-align: center; padding: 30px 0; }
+        .zh-intro { font-size: 14px; color: #7f8c8d; margin-bottom: 14px; font-style: italic; }
+        @media (max-width: 640px) {
+            .container { border-radius: 0; max-width: 100%; margin-top: 0; }
+            body { padding: 0; }
+            .input-wrapper, .result-wrapper { flex-direction: column; }
+            .usage-wrapper { flex-direction: column; }
+            .usage-col-en { border-right: none; border-bottom: 1px solid #e1e8ed; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌐 中英翻译工作台</h1>
+            <p>左侧：词汇/短语互译 · 右侧：智能句子翻译</p>
+        </div>
+        <div class="content">
+            <div class="input-wrapper">
+                <div class="input-col">
+                    <div class="section-label">📝 词汇/短语</div>
+                    <textarea id="inputWord" class="input-box" placeholder="输入中文或英文词汇，获取翻译+词典用法..." autofocus></textarea>
+                </div>
+                <div class="input-col">
+                    <div class="section-label">📝 句子</div>
+                    <textarea id="inputSentence" class="input-box" placeholder="输入中文或英文句子，自动检测翻译..."></textarea>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="doTranslate()">🚀 翻译</button>
+                <button class="btn btn-secondary" onclick="clearAll()">🗑️ 清空</button>
+            </div>
+
+            <div class="result-wrapper">
+                <div class="result-col">
+                    <div class="section-label result-header">
+                        <span>🔤 翻译结果</span>
+                        <button class="btn-audio" id="playAudioBtn" onclick="playAudio()" disabled>🔊 发音</button>
+                    </div>
+                    <textarea id="outputWord" class="output-box" readonly placeholder="词汇的翻译结果..."></textarea>
+                </div>
+                <div class="result-col">
+                    <div class="section-label">📋 翻译结果</div>
+                    <textarea id="outputSentence" class="output-box" readonly placeholder="句子的翻译结果..."></textarea>
+                </div>
+            </div>
+
+            <div class="section" id="usageSection" style="display:none;">
+                <div class="section-label">📖 用法 & 例句（双语对照）</div>
+                <div class="usage-wrapper">
+                    <div class="usage-col usage-col-en">
+                        <div class="col-header">🇬🇧 English Dictionary</div>
+                        <div id="usageEn"></div>
+                    </div>
+                    <div class="usage-col usage-col-zh">
+                        <div class="col-header">🇨🇳 例句理解</div>
+                        <div id="usageZh">
+                            <div class="zh-loading">🔄 正在翻译例句...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="status" class="status"></div>
+
+            <div class="tips">
+                <strong>💡 使用提示</strong>
+                左侧输入词汇 → 自动检测中英文，获取翻译+词典用法 · 右侧输入句子 → 自动检测翻译
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const inputWord = document.getElementById('inputWord');
+        const inputSentence = document.getElementById('inputSentence');
+        const outputWord = document.getElementById('outputWord');
+        const outputSentence = document.getElementById('outputSentence');
+        const statusDiv = document.getElementById('status');
+        const usageSection = document.getElementById('usageSection');
+        const usageEnDiv = document.getElementById('usageEn');
+        const usageZhDiv = document.getElementById('usageZh');
+
+        const TRANSLATE_API = 'https://api.mymemory.translated.net/get';
+        const DICT_API = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
+
+        function containsChinese(text) {
+            return /[\u4e00-\u9fff]/.test(text);
+        }
+
+        function setStatus(text, type) {
+            statusDiv.textContent = text;
+            statusDiv.className = 'status ' + (type || '');
+        }
+
+        // ========== 语音播放（使用浏览器内置语音） ==========
+        function speakText(text, lang) {
+            if (!window.speechSynthesis) return false;
+            try {
+                var utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = lang || (containsChinese(text) ? 'zh-CN' : 'en-US');
+                utterance.rate = 0.85;
+                window.speechSynthesis.speak(utterance);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        // 播放上方翻译结果的发音
+        function playAudio() {
+            var text = outputWord.value.trim();
+            if (!text) return;
+
+            var btn = document.getElementById('playAudioBtn');
+            btn.classList.add('playing');
+            btn.textContent = '🔊 播放中...';
+
+            speakText(text);
+
+            // 恢复按钮状态
+            setTimeout(function() {
+                btn.classList.remove('playing');
+                btn.textContent = '🔊 发音';
+            }, 2000);
+        }
+
+        // 事件委托：词典区域发音按钮
+        usageEnDiv.addEventListener('click', function(e) {
+            var btn = e.target.closest('.dict-audio-btn');
+            if (!btn) return;
+            var word = btn.getAttribute('data-word');
+            if (!word) return;
+            speakText(word, 'en-US');
+        });
+        // ========== 语音播放结束 ==========
+
+        async function doTranslate() {
+            var wordText = inputWord.value.trim();
+            var sentenceText = inputSentence.value.trim();
+
+            if (!wordText && !sentenceText) {
+                setStatus('⚠️ 请至少在一侧输入内容', 'error');
+                return;
+            }
+
+            setStatus('🔄 翻译中，请稍候...', 'loading');
+            var tasks = [];
+
+            if (wordText) {
+                outputWord.value = '';
+                usageSection.style.display = 'none';
+                usageEnDiv.innerHTML = '';
+                usageZhDiv.innerHTML = '<div class="zh-loading">🔄 正在翻译例句...</div>';
+                tasks.push(handleWord(wordText));
+            }
+
+            if (sentenceText) {
+                outputSentence.value = '';
+                tasks.push(handleSentence(sentenceText));
+            }
+
+            await Promise.all(tasks);
+            setStatus('✅ 翻译完成', 'success');
+        }
+
+        async function handleWord(text) {
+            try {
+                var isChinese = containsChinese(text);
+                var langpair = isChinese ? 'zh|en' : 'en|zh';
+                var params = new URLSearchParams({ q: text, langpair: langpair });
+                var response = await fetch(`${TRANSLATE_API}?${params}`, { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) throw new Error('翻译服务异常');
+                var data = await response.json();
+                if (data.responseStatus !== 200) throw new Error(data.responseDetails || '翻译失败');
+                var translated = data.responseData.translatedText;
+                if (!translated || translated.includes('NO INTERNET')) throw new Error('翻译结果异常');
+                outputWord.value = translated;
+                document.getElementById('playAudioBtn').disabled = false;
+                var dictQueryText = isChinese ? translated : text;
+                await fetchBilingualUsage(dictQueryText);
+            } catch (error) {
+                outputWord.value = '❌ ' + error.message;
+            }
+        }
+
+        async function handleSentence(text) {
+            try {
+                var isChinese = containsChinese(text);
+                var langpair = isChinese ? 'zh|en' : 'en|zh';
+                var params = new URLSearchParams({ q: text, langpair: langpair });
+                var response = await fetch(`${TRANSLATE_API}?${params}`, { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) throw new Error('翻译服务异常');
+                var data = await response.json();
+                if (data.responseStatus !== 200) throw new Error(data.responseDetails || '翻译失败');
+                var translated = data.responseData.translatedText;
+                if (!translated || translated.includes('NO INTERNET')) throw new Error('翻译结果异常');
+                outputSentence.value = translated;
+            } catch (error) {
+                outputSentence.value = '❌ ' + error.message;
+            }
+        }
+
+        async function fetchBilingualUsage(queryText) {
+            var cleanText = queryText.trim().toLowerCase();
+            var queryWord = cleanText;
+            if (cleanText.includes(' ')) {
+                queryWord = cleanText.split(/\s+/)[0].replace(/[^a-z]/g, '');
+            }
+            if (!queryWord || queryWord.length < 1) { usageSection.style.display = 'none'; return; }
+            try {
+                var response = await fetch(`${DICT_API}${queryWord}`, { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) { usageSection.style.display = 'none'; return; }
+                var dictData = await response.json();
+                var examples = extractExamples(dictData, queryText, queryWord);
+                renderEnglishUsage(dictData, queryText, queryWord);
+                renderChineseExamplesAsync(examples);
+                usageSection.style.display = 'block';
+            } catch (e) { usageSection.style.display = 'none'; }
+        }
+
+        function extractExamples(data, queryText, queryWord) {
+            if (!data || !data.length) return [];
+            var entry = data[0];
+            var examples = [];
+            if (entry.meanings) {
+                entry.meanings.forEach(function(meaning) {
+                    if (meaning.definitions) {
+                        meaning.definitions.forEach(function(def) {
+                            if (def.example && def.example.trim()) {
+                                examples.push({ text: def.example.trim(), partOfSpeech: meaning.partOfSpeech });
+                            }
+                        });
+                    }
+                });
+            }
+            var seen = new Set();
+            var unique = [];
+            for (var i = 0; i < examples.length; i++) {
+                if (!seen.has(examples[i].text) && unique.length < 5) { seen.add(examples[i].text); unique.push(examples[i]); }
+            }
+            return unique;
+        }
+
+        function renderEnglishUsage(data, queryText, queryWord) {
+            if (!data || !data.length) { usageEnDiv.innerHTML = '<div class="no-usage">暂无英文用法数据</div>'; return; }
+            var entry = data[0];
+            var html = '';
+            var isPartialMatch = queryText.toLowerCase().trim() !== queryWord.toLowerCase();
+            if (isPartialMatch) { html += '<div class="usage-note">查询为短语 "' + queryText + '"，以下用法参考核心单词 "' + queryWord + '"</div>'; }
+            html += '<div class="word-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' + entry.word + '<button class="btn-audio dict-audio-btn" data-word="' + entry.word + '" style="padding:3px 10px;font-size:12px;" type="button">🔊</button></div>';
+            var phonetic = entry.phonetic || '';
+            if (!phonetic && entry.phonetics && entry.phonetics.length > 0) {
+                var firstPhonetic = entry.phonetics.find(function(p) { return p.text; });
+                if (firstPhonetic) phonetic = firstPhonetic.text;
+            }
+            if (phonetic) html += '<div class="phonetic">' + phonetic + '</div>';
+            if (entry.meanings && entry.meanings.length > 0) {
+                entry.meanings.slice(0, 3).forEach(function(meaning) {
+                    html += '<div class="meaning-block">';
+                    html += '<div class="part-of-speech">' + meaning.partOfSpeech + '</div>';
+                    if (meaning.definitions && meaning.definitions.length > 0) {
+                        meaning.definitions.slice(0, 2).forEach(function(def, idx) {
+                            html += '<div class="definition">';
+                            html += '<div class="def-text">' + (idx + 1) + '. ' + def.definition + '</div>';
+                            if (def.example) html += '<div class="example">"' + def.example + '"</div>';
+                            html += '</div>';
+                        });
+                    }
+                    html += '</div>';
+                });
+            } else { html += '<div class="no-usage">暂无详细用法说明</div>'; }
+            usageEnDiv.innerHTML = html;
+        }
+
+        async function renderChineseExamplesAsync(examples) {
+            if (!examples || examples.length === 0) { usageZhDiv.innerHTML = '<div class="no-usage">暂无例句数据</div>'; return; }
+            var translatedExamples = [];
+            for (var i = 0; i < examples.length; i++) {
+                var zhTranslation = await translateSingle(examples[i].text, 'en|zh');
+                translatedExamples.push({ en: examples[i].text, zh: zhTranslation, pos: examples[i].partOfSpeech });
+            }
+            var html = '<div class="zh-intro">通过以下例句，理解该词在真实语境中的用法：</div>';
+            translatedExamples.forEach(function(item, idx) {
+                html += '<div class="zh-example-block">';
+                html += '<div class="zh-example-label">例句 ' + (idx + 1) + '</div>';
+                html += '<div class="zh-example-en">"' + item.en + '"</div>';
+                html += '<div class="zh-example-cn">' + item.zh + '</div>';
+                html += '</div>';
+            });
+            usageZhDiv.innerHTML = html;
+        }
+
+        async function translateSingle(text, langpair) {
+            if (!text) return '';
+            try {
+                var params = new URLSearchParams({ q: text, langpair: langpair });
+                var response = await fetch(`${TRANSLATE_API}?${params}`, { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) return text;
+                var data = await response.json();
+                if (data.responseStatus === 200) {
+                    var result = data.responseData.translatedText;
+                    if (result && !result.includes('NO INTERNET')) return result;
+                }
+                return text;
+            } catch (e) { return text; }
+        }
+
+        function clearAll() {
+            inputWord.value = '';
+            inputSentence.value = '';
+            outputWord.value = '';
+            outputSentence.value = '';
+            usageEnDiv.innerHTML = '';
+            usageZhDiv.innerHTML = '<div class="zh-loading">🔄 正在翻译例句...</div>';
+            usageSection.style.display = 'none';
+            setStatus('');
+            document.getElementById('playAudioBtn').disabled = true;
+            inputWord.focus();
+        }
+
+        inputWord.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doTranslate(); }
+        });
+        inputSentence.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doTranslate(); }
+        });
+
+        window.addEventListener('load', function() { inputWord.focus(); });
+    </script>
+</body>
+</html>
